@@ -33,8 +33,8 @@ jobs:
           path: dist
 
   deploy:
-    # Publikacja działa dopiero po włączeniu GitHub Pages i ustawieniu zmiennej repozytorium PAGES_ENABLED=true.
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES_ENABLED == 'true'
+    # Publikacja tylko dla publicznego repo (GitHub Pages na darmowym koncie nie działa dla prywatnych).
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !github.event.repository.private
     needs: build
     runs-on: ubuntu-latest
     environment:
