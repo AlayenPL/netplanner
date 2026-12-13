@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Uchwyty do łączenia urządzeń – widoczne po najechaniu na urządzenie. */
+.react-flow .np-handle {
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border: 2px solid #0d9488;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.react-flow__node:hover .np-handle,
+.react-flow__node.selected .np-handle,
+.react-flow.connecting .np-handle { opacity: 1; }
+
+.react-flow__controls { box-shadow: 0 1px 3px rgb(0 0 0 / .1); border-radius: 8px; overflow: hidden; }
+.react-flow__minimap { border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgb(0 0 0 / .1); }
