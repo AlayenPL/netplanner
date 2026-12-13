@@ -1,0 +1,40 @@
+\chapter{Wstęp}
+
+\section{Cel projektu}
+
+Celem projektu jest zaprojektowanie przykładowej sieci komputerowej dla budynku
+instytutu badawczego oraz wykonanie aplikacji webowej \emph{NetPlanner}, która
+wspomaga proces projektowania takich sieci. Aplikacja pozwala zbudować topologię
+sieci z~urządzeń i~połączeń, podzielić sieć na sieci wirtualne (VLAN), wyliczyć
+plan adresacji IP metodą VLSM, sprawdzić poprawność projektu oraz wygenerować
+dokumentację.
+
+Projekt łączy dwie części:
+\begin{enumerate}
+  \item \textbf{projekt sieci} -- analiza wymagań, dobór topologii, podział na
+        segmenty, plan adresacji i~dobór urządzeń dla konkretnego obiektu;
+  \item \textbf{narzędzie} -- aplikację, w~której ten projekt jest wykonany i~która
+        może posłużyć do projektowania innych sieci.
+\end{enumerate}
+
+\section{Motywacja}
+
+Projektowanie sieci lokalnej w~praktyce wymaga wielu powtarzalnych czynności:
+rysowania schematu, liczenia podsieci, pilnowania wolnych portów
+i~utrzymywania spójności między schematem a~tabelami adresacji. Zwykle wykonuje
+się je w~kilku niezależnych narzędziach (program graficzny, arkusz kalkulacyjny,
+kalkulator IP), przez co łatwo o~rozbieżności. NetPlanner gromadzi te informacje
+w~jednym modelu danych, z~którego wynikają zarówno schemat, jak i~tabele.
+
+\section{Zakres pracy}
+
+\begin{itemize}
+  \item przegląd podstaw teoretycznych: model hierarchiczny sieci, VLAN, adresacja IPv4 i~VLSM;
+  \item założenia i~wymagania projektowanej sieci;
+  \item projekt i~implementacja aplikacji webowej;
+  \item projekt przykładowej sieci wykonany w~aplikacji;
+  \item testy poprawności obliczeń i~działania aplikacji.
+\end{itemize}
+
+Projekt jest pomyślany jako punkt wyjścia do dalszego rozwoju w~ramach pracy
+dyplomowej (zob. rozdział~\ref{ch:podsumowanie}).

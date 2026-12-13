@@ -1,0 +1,17 @@
+\chapter{Testy}
+
+\section{Testy jednostkowe}
+
+Logika modelu jest testowana automatycznie z~użyciem biblioteki Vitest.
+Testy uruchamiane są przy każdej zmianie w~repozytorium (GitHub Actions).
+Obecnie sprawdzane są m.in.:
+\begin{itemize}
+  \item nadawanie kolejnych nazw urządzeń i~wypełnianie luk po usuniętych;
+  \item przydział najniższych wolnych portów po obu stronach połączenia;
+  \item odrzucenie połączenia przy braku wolnych portów oraz połączenia urządzenia z~samym sobą;
+  \item zwalnianie portów po usunięciu urządzenia;
+  \item zgodność projektu po zapisie i~ponownym odczycie;
+  \item odrzucanie uszkodzonych plików (niepoprawny JSON, połączenie do nieistniejącego urządzenia, dwa połączenia na jednym porcie).
+\end{itemize}
+
+\douzupelnienia{testy VLSM i~walidacji (Etap~5); testy interfejsu (Etap~6).}

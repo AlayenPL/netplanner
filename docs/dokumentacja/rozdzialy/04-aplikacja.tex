@@ -1,0 +1,124 @@
+\chapter{Aplikacja NetPlanner}
+
+\section{Wybór technologii}
+
+\begin{table}[ht]
+\centering\small
+\caption{Zastosowane technologie}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Technologia} & \textbf{Zastosowanie i~uzasadnienie} \\
+\midrule
+TypeScript & język programowania; statyczne typowanie pozwala wykryć błędy modelu danych już na etapie kompilacji \\
+React      & biblioteka do budowy interfejsu z~komponentów \\
+React Flow & edytor grafów: przeciąganie węzłów, łączenie, powiększanie, minimapa \cite{reactflow} \\
+Zustand    & przechowywanie stanu aplikacji, historia zmian (cofnij/ponów) \\
+Tailwind CSS & stylowanie interfejsu \\
+Vite       & narzędzie budujące; serwer deweloperski \\
+Vitest     & testy jednostkowe logiki obliczeniowej \\
+GitHub Actions, GitHub Pages & automatyczne testy i~publikacja aplikacji pod stałym adresem \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Aplikacja działa w~całości po stronie przeglądarki (wymaganie N1), dzięki czemu
+można ją uruchomić z~dowolnego hostingu plików statycznych.
+
+\section{Architektura}
+
+Kod podzielono na trzy warstwy o~jednokierunkowych zależnościach
+(rys.~\ref{fig:architektura}):
+
+\begin{description}
+  \item[Model (\texttt{src/model})] -- typy danych i~operacje na projekcie
+        (dodawanie urządzeń, łączenie, przydział portów, zapis i~odczyt JSON).
+        Nie zależy od interfejsu; wszystkie funkcje są czyste -- zwracają nową
+        wersję projektu zamiast modyfikować istniejącą.
+  \item[Stan (\texttt{src/store})] -- przechowuje bieżący projekt, zaznaczenie
+        oraz historię zmian; udostępnia operacje komponentom interfejsu.
+  \item[Interfejs (\texttt{src/components})] -- paleta urządzeń, płótno ze
+        schematem, panel właściwości, pasek narzędzi.
+\end{description}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[box/.style={draw,rounded corners=3pt,thick,minimum width=4.2cm,minimum height=1cm,font=\small,align=center},
+  ar/.style={-{Stealth[length=2.5mm]},thick,black!60}]
+  \node[box,fill=teal!8,draw=teal!60]   (ui) {Interfejs\\\footnotesize\ttfamily components/};
+  \node[box,fill=blue!8,draw=blue!60,below=0.8cm of ui] (st) {Stan i~historia\\\footnotesize\ttfamily store/};
+  \node[box,fill=violet!8,draw=violet!60,below=0.8cm of st] (md) {Model i~logika\\\footnotesize\ttfamily model/};
+  \node[box,draw=black!30,right=1.5cm of md,minimum width=3cm] (json) {Plik JSON\\localStorage};
+  \draw[ar] (ui) -- node[right,font=\footnotesize]{akcje} (st);
+  \draw[ar] (st) -- node[right,font=\footnotesize]{czyste funkcje} (md);
+  \draw[ar,<->] (md) -- node[above,font=\footnotesize]{zapis/odczyt} (json);
+\end{tikzpicture}
+\caption{Warstwy aplikacji}
+\label{fig:architektura}
+\end{figure}
+
+\section{Model danych}
+
+Projekt sieci składa się z~urządzeń (\texttt{Device}) oraz połączeń
+(\texttt{Link}) między ich portami. Każde połączenie wskazuje konkretny port
+po obu stronach, co umożliwia kontrolę zajętości portów.
+
+\begin{lstlisting}[language=TypeScript,caption={Podstawowe typy modelu (fragment)}]
+interface Device {
+  id: string          // stały identyfikator
+  type: DeviceType    // router, switch-l3, switch-l2, ...
+  name: string        // nazwa hosta, np. SW-ACC-1P
+  layer: Layer        // edge | core | distribution | access | endpoint
+  portCount: number   // liczba portów fizycznych
+  position: { x: number; y: number }
+}
+
+interface Link {
+  sourceId: string; sourcePort: number
+  targetId: string; targetPort: number
+  medium: 'copper' | 'fiber' | 'wireless'
+  speedMbps: number
+}
+\end{lstlisting}
+
+Cały projekt zapisywany jest w~formacie JSON wraz z~numerem wersji formatu
+(\texttt{formatVersion}). Przy odczycie plik jest szczegółowo weryfikowany:
+sprawdzane są m.in. typy urządzeń, istnienie urządzeń wskazywanych przez
+połączenia, zakres numerów portów oraz to, czy żaden port nie jest użyty
+dwukrotnie. Błędny plik nie jest wczytywany, a~użytkownik otrzymuje komunikat
+z~opisem problemu.
+
+\section{Edytor topologii}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{rysunki/edytor.jpg}
+\caption{Okno aplikacji: paleta urządzeń (po lewej), schemat sieci, panel właściwości projektu (po prawej)}
+\label{fig:edytor}
+\end{figure}
+
+Okno aplikacji (rys.~\ref{fig:edytor}) składa się z~paska narzędzi, palety
+urządzeń, płótna ze schematem oraz panelu właściwości, który pokazuje dane
+zaznaczonego urządzenia lub połączenia, a~gdy nic nie jest zaznaczone --
+metadane i~statystyki projektu.
+
+\subsection*{Dodawanie i~łączenie urządzeń}
+Urządzenia dodaje się, przeciągając je z~palety na płótno. Nazwa hosta nadawana
+jest automatycznie według typu (np. \texttt{SW-1}, \texttt{SW-2}), z~wypełnianiem
+luk po usuniętych urządzeniach. Połączenie tworzy się, przeciągając od uchwytu
+jednego urządzenia do drugiego. Aplikacja przydziela wówczas po obu stronach
+najniższy wolny port; jeżeli urządzenie nie ma wolnych portów, połączenie jest
+odrzucane z~komunikatem.
+
+\subsection*{Prezentacja}
+Kolor paska urządzenia odpowiada jego warstwie w~modelu hierarchicznym,
+a~licznik w~rogu pokazuje zajęte porty. Styl linii zależy od medium
+(miedź, światłowód, połączenie bezprzewodowe), a~etykieta połączenia pokazuje
+numery portów i~przepustowość.
+
+\subsection*{Historia zmian}
+Każda operacja na projekcie zapisuje poprzednią wersję w~historii (do 100~kroków),
+co pozwala cofać i~ponawiać zmiany (\texttt{Ctrl+Z}, \texttt{Ctrl+Y}). Dzięki
+czystym funkcjom modelu historia jest po prostu listą kolejnych wersji projektu.
+
+\douzupelnienia{moduł VLAN i~adresacji (Etap~5);
+walidacja (Etap~5); eksport dokumentacji (Etap~6).}

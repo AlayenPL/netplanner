@@ -1,0 +1,90 @@
+\chapter{Założenia i~wymagania}
+
+\section{Opis obiektu}
+
+Przedmiotem projektu jest sieć lokalna fikcyjnego \emph{Instytutu Nauk
+Stosowanych} -- placówki badawczej mieszczącej się w~trzykondygnacyjnym budynku.
+Założenia dotyczące obiektu zebrano w~tabeli~\ref{tab:obiekt}.
+
+\begin{table}[ht]
+\centering\small
+\caption{Założenia dotyczące obiektu}
+\label{tab:obiekt}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Kondygnacja} & \textbf{Przeznaczenie} \\
+\midrule
+Parter    & serwerownia (główny punkt dystrybucyjny, MDF), recepcja, sala konferencyjna, administracja \\
+I~piętro  & pokoje pracowników, 3~laboratoria z~aparaturą pomiarową, punkt dystrybucyjny piętra (IDF) \\
+II~piętro & pokoje pracowników, 3~laboratoria, pracownia komputerowa, punkt dystrybucyjny piętra (IDF) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Pozostałe założenia:
+\begin{itemize}
+  \item w~budynku pracuje ok.~120~osób; każde stanowisko ma komputer i~telefon VoIP;
+  \item laboratoria zawierają aparaturę podłączoną do sieci (ok.~60~urządzeń),
+        którą należy odseparować od sieci biurowej;
+  \item sieć bezprzewodowa obsługuje pracowników oraz gości (sala konferencyjna),
+        przy czym sieć gości ma dostęp wyłącznie do Internetu;
+  \item serwery usług (DNS, DHCP, pliki, kopie zapasowe, systemy laboratoryjne)
+        znajdują się w~serwerowni na parterze;
+  \item awaria pojedynczego przełącznika rdzenia lub łącza pionowego nie może
+        odciąć piętra od sieci.
+\end{itemize}
+
+\section{Segmentacja sieci}
+
+Na podstawie założeń wyodrębniono segmenty logiczne (VLAN-y) przedstawione
+w~tabeli~\ref{tab:vlan}. Liczby hostów uwzględniają zapas na rozwój
+(ok.~30--50\,\%). Dla całej sieci przyjęto prywatną pulę adresową
+\texttt{10.20.0.0/16}.
+
+\begin{table}[ht]
+\centering\small
+\caption{Planowane segmenty sieci}
+\label{tab:vlan}
+\begin{tabular}{@{}rllr@{}}
+\toprule
+\textbf{VLAN} & \textbf{Nazwa} & \textbf{Przeznaczenie} & \textbf{Hosty (z~zapasem)} \\
+\midrule
+10  & PRACOWNICY   & stacje robocze pracowników           & 180 \\
+20  & LABORATORIA  & aparatura laboratoryjna              & 90  \\
+30  & VOIP         & telefony IP                          & 160 \\
+40  & WIFI-STAFF   & Wi-Fi dla pracowników                & 250 \\
+50  & WIFI-GOSCIE  & Wi-Fi dla gości (tylko Internet)     & 120 \\
+60  & DRUKARKI     & drukarki i~urządzenia wielofunkcyjne & 25  \\
+99  & ZARZADZANIE  & interfejsy zarządzania urządzeniami  & 50  \\
+100 & SERWERY      & serwery usług                        & 40  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\douzupelnienia{wyliczony plan adresacji VLSM dla powyższych segmentów (Etap~5).}
+
+\section{Wymagania wobec aplikacji}
+
+\subsection*{Wymagania funkcjonalne}
+\begin{enumerate}[label=F\arabic*.]
+  \item Tworzenie topologii: dodawanie urządzeń (router, firewall, przełącznik L3
+        i~L2, punkt dostępowy, serwer, komputer, drukarka) i~łączenie ich.
+  \item Automatyczne przydzielanie numerów portów i~kontrola ich liczby.
+  \item Edycja właściwości urządzeń (nazwa, model, warstwa, liczba portów,
+        lokalizacja) i~połączeń (medium, przepustowość).
+  \item Zapis i~odczyt projektu z~pliku; automatyczny zapis w~przeglądarce.
+  \item Cofanie i~ponawianie zmian.
+  \item Definiowanie VLAN-ów i~automatyczne wyliczenie planu adresacji (VLSM).
+  \item Walidacja projektu z~czytelną listą błędów i~ostrzeżeń.
+  \item Eksport dokumentacji: schemat, plan adresacji, lista urządzeń i~połączeń.
+\end{enumerate}
+
+\subsection*{Wymagania niefunkcjonalne}
+\begin{enumerate}[label=N\arabic*.]
+  \item Aplikacja działa w~przeglądarce, bez instalacji i~bez serwera -- dane
+        projektu nie opuszczają komputera użytkownika.
+  \item Interfejs w~języku polskim, czytelny i~spójny wizualnie.
+  \item Logika obliczeniowa jest oddzielona od interfejsu i~pokryta testami
+        jednostkowymi.
+  \item Format pliku projektu jest wersjonowany, co umożliwia przyszłe migracje.
+\end{enumerate}

@@ -1,0 +1,90 @@
+\chapter{Podstawy teoretyczne}
+
+\section{Hierarchiczny model sieci}
+
+W~projektowaniu sieci kampusowych powszechnie stosuje się model hierarchiczny,
+w~którym urządzenia dzieli się na warstwy o~jasno określonych zadaniach
+\cite{cisco-design}:
+
+\begin{description}
+  \item[Warstwa dostępu (\emph{access})] -- przełączniki, do których bezpośrednio
+        podłączone są urządzenia końcowe: komputery, telefony, drukarki, punkty
+        dostępowe Wi-Fi. Tu realizuje się przypisanie portów do VLAN-ów,
+        zasilanie PoE i~zabezpieczenia portów.
+  \item[Warstwa dystrybucji (\emph{distribution})] -- agreguje ruch z~przełączników
+        dostępowych, realizuje routing między VLAN-ami i~polityki dostępu.
+  \item[Warstwa rdzenia (\emph{core})] -- szybki szkielet łączący bloki
+        dystrybucyjne; jej zadaniem jest przede wszystkim niezawodne i~szybkie
+        przełączanie.
+\end{description}
+
+W~mniejszych obiektach warstwy rdzenia i~dystrybucji często łączy się w~jedną
+(\emph{collapsed core}). Na brzegu sieci znajduje się router i~zapora sieciowa
+(\emph{firewall}) łączące sieć lokalną z~Internetem.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  dev/.style={draw,rounded corners=3pt,minimum width=2.3cm,minimum height=0.8cm,font=\small,thick},
+  every edge/.style={draw,thick,black!55}]
+  \node[dev,fill=red!8,draw=red!60]       (fw)  at (0,4.2)   {Firewall};
+  \node[dev,fill=violet!8,draw=violet!60] (c1)  at (-1.6,2.8) {Rdzeń 1};
+  \node[dev,fill=violet!8,draw=violet!60] (c2)  at (1.6,2.8)  {Rdzeń 2};
+  \node[dev,fill=blue!8,draw=blue!60]     (d1)  at (-3.2,1.4) {Dystrybucja A};
+  \node[dev,fill=blue!8,draw=blue!60]     (d2)  at (3.2,1.4)  {Dystrybucja B};
+  \foreach \i/\x in {1/-4.6,2/-1.8,3/1.8,4/4.6}
+    \node[dev,fill=teal!8,draw=teal!60,minimum width=1.9cm] (a\i) at (\x,0) {Dostęp \i};
+  \path (fw) edge (c1) (fw) edge (c2) (c1) edge (c2)
+        (c1) edge (d1) (c1) edge (d2) (c2) edge (d1) (c2) edge (d2)
+        (d1) edge (a1) (d1) edge (a2) (d2) edge (a3) (d2) edge (a4);
+  \node[font=\footnotesize,black!60,anchor=west] at (5.9,2.8) {rdzeń};
+  \node[font=\footnotesize,black!60,anchor=west] at (5.9,1.4) {dystrybucja};
+  \node[font=\footnotesize,black!60,anchor=west] at (5.9,0)   {dostęp};
+\end{tikzpicture}
+\caption{Hierarchiczny model sieci z~nadmiarowymi połączeniami między warstwami}
+\label{fig:hierarchia}
+\end{figure}
+
+Zalety modelu hierarchicznego to: skalowalność (nowe piętro to nowy blok
+dostępowy), łatwiejsze wykrywanie usterek, możliwość wprowadzenia nadmiarowości
+na wyższych warstwach oraz przewidywalny przepływ ruchu.
+
+\section{Sieci wirtualne VLAN}
+
+VLAN (\emph{Virtual LAN}, standard IEEE~802.1Q \cite{ieee8021q}) pozwala podzielić
+jedną fizyczną sieć przełączaną na kilka logicznie odseparowanych domen
+rozgłoszeniowych. Każda ramka przesyłana łączem trunk otrzymuje znacznik
+(\emph{tag}) z~12-bitowym identyfikatorem VLAN (\num{1}--\num{4094}).
+Komunikacja między VLAN-ami wymaga routingu -- realizuje go przełącznik warstwy
+trzeciej lub router.
+
+Podział na VLAN-y stosuje się, aby:
+\begin{itemize}
+  \item ograniczyć rozmiar domeny rozgłoszeniowej,
+  \item odseparować ruch grup o~różnym poziomie zaufania (np. sieć gości),
+  \item stosować różne polityki bezpieczeństwa i~jakości usług (np. telefonia VoIP).
+\end{itemize}
+
+\section{Adresacja IPv4 i~VLSM}
+
+Adres IPv4 ma 32 bity i~składa się z~części sieciowej oraz części hosta; ich
+granicę wyznacza maska podsieci zapisywana w~notacji CIDR, np.~\texttt{/24}.
+Podsieć o~prefiksie $n$ zawiera $2^{32-n}$ adresów, z~których
+$2^{32-n}-2$ można przypisać hostom (adres sieci i~adres rozgłoszeniowy są
+zarezerwowane) \cite{rfc950}. W~sieciach lokalnych stosuje się adresy prywatne
+\cite{rfc1918}, np. z~puli \texttt{10.0.0.0/8}.
+
+VLSM (\emph{Variable Length Subnet Masking}) to technika dzielenia puli adresowej
+na podsieci o~różnych rozmiarach, dopasowanych do potrzeb poszczególnych
+segmentów. Klasyczny algorytm przydziału:
+\begin{enumerate}
+  \item posortuj segmenty malejąco według liczby wymaganych hostów;
+  \item dla każdego segmentu wyznacz najmniejszy prefiks $n$, dla którego
+        $2^{32-n}-2 \geq$ liczba hostów;
+  \item przydziel kolejny wolny blok adresów wyrównany do rozmiaru podsieci;
+  \item powtarzaj, aż wszystkie segmenty otrzymają podsieć lub skończy się pula.
+\end{enumerate}
+Sortowanie malejące gwarantuje, że kolejne bloki są naturalnie wyrównane, a~pula
+nie ulega fragmentacji.
+
+\douzupelnienia{przykład obliczeniowy VLSM dla przykładowej sieci (Etap~5).}

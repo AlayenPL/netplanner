@@ -1,0 +1,90 @@
+% =====================================================================
+%  Dokumentacja projektu PTD 2026/27z – NetPlanner
+%  Kompilacja: latexmk -xelatex main.tex  (lub XeLaTeX w Overleaf)
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+% --- język i czcionki (XeLaTeX) ------------------------------------
+\usepackage{fontspec}
+\usepackage{babel}
+\babelprovide[import,main]{polish}
+\setmainfont{Latin Modern Roman}
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
+
+% --- układ strony ---------------------------------------------------
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}\onehalfspacing
+\usepackage{parskip}
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]{\Large\bfseries}{\thechapter.}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{1.2em}
+
+% --- tabele, rysunki, kolory ---------------------------------------
+\usepackage{booktabs,tabularx,longtable,array}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{caption}\captionsetup{font=small,labelfont=bf}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit}
+\usepackage{enumitem}\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{siunitx}\sisetup{locale=DE}
+
+% --- listingi kodu --------------------------------------------------
+\usepackage{listings}
+\definecolor{kodtlo}{HTML}{F8FAFC}
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{kodtlo},frame=single,
+  rulecolor=\color{black!15},breaklines=true,columns=fullflexible,keepspaces,
+  showstringspaces=false,keywordstyle=\color{teal!70!black}\bfseries,
+  commentstyle=\color{black!50}\itshape,stringstyle=\color{orange!70!black},
+  extendedchars=true,inputencoding=utf8}
+\lstdefinelanguage{TypeScript}{morekeywords={export,import,from,interface,type,const,let,function,return,if,else,for,of,new,true,false,null,number,string,boolean},
+  sensitive=true,morecomment=[l]{//},morecomment=[s]{/*}{*/},morestring=[b]',morestring=[b]"}
+
+% --- ramka „do uzupełnienia” (szkic roboczy) ------------------------
+\newcommand{\douzupelnienia}[1]{\par\noindent\fcolorbox{orange!60}{orange!8}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{Do uzupełnienia:} #1}}\par}
+
+\usepackage[hidelinks]{hyperref}
+
+% --- dane projektu --------------------------------------------------
+\newcommand{\tytul}{Projekt sieci komputerowej wraz z~aplikacją webową wspomagającą jej projektowanie (NetPlanner)}
+\newcommand{\autor}{Adam Oliński}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  {\large Politechnika Krakowska im. Tadeusza Kościuszki\par}
+  {\large Wydział Informatyki i Telekomunikacji\par}
+  \vspace{3cm}
+  {\normalsize Projekt z przedmiotu\par}
+  {\Large\bfseries Podstawy Transmisji Danych\par}
+  \vspace{1.5cm}
+  {\LARGE\bfseries \tytul\par}
+  \vspace{2.5cm}
+  {\large \autor\par}
+  {\normalsize Informatyka, studia niestacjonarne\par}
+  {\normalsize adam.olinski@student.pk.edu.pl\par}
+  \vfill
+  {\normalsize Kraków, rok akademicki 2026/2027\par}
+\end{titlepage}
+
+\tableofcontents
+
+\include{rozdzialy/01-wstep}
+\include{rozdzialy/02-teoria}
+\include{rozdzialy/03-zalozenia}
+\include{rozdzialy/04-aplikacja}
+\include{rozdzialy/05-projekt-sieci}
+\include{rozdzialy/06-testy}
+\include{rozdzialy/07-podsumowanie}
+
+\begin{thebibliography}{9}
+  \bibitem{cisco-design} Cisco Systems, \emph{Campus LAN and Wireless LAN Design Guide}, Cisco Validated Design.
+  \bibitem{rfc1918} Y.~Rekhter i in., \emph{RFC 1918: Address Allocation for Private Internets}, IETF, 1996.
+  \bibitem{rfc950} J.~Mogul, J.~Postel, \emph{RFC 950: Internet Standard Subnetting Procedure}, IETF, 1985.
+  \bibitem{ieee8021q} IEEE, \emph{IEEE 802.1Q -- Bridges and Bridged Networks}.
+  \bibitem{tanenbaum} A.~S.~Tanenbaum, D.~J.~Wetherall, \emph{Sieci komputerowe}, Helion.
+  \bibitem{reactflow} xyflow, \emph{React Flow -- dokumentacja}, \url{https://reactflow.dev}.
+\end{thebibliography}
+
+\end{document}
