@@ -33,7 +33,8 @@ jobs:
           path: dist
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # Publikacja działa dopiero po włączeniu GitHub Pages i ustawieniu zmiennej repozytorium PAGES_ENABLED=true.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES_ENABLED == 'true'
     needs: build
     runs-on: ubuntu-latest
     environment:
