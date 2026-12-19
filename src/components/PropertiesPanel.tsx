@@ -4,7 +4,7 @@
  * a gdy nic nie jest zaznaczone – dane i statystyki projektu.
  */
 import { DEVICE_CATALOG, LAYERS, LAYER_LABELS, MEDIUM_LABELS, SPEED_OPTIONS, formatSpeed } from '../model/catalog'
-import { usedPorts } from '../model/project'
+import { parallelLinks, usedPorts } from '../model/project'
 import type { Device, Link, Medium, Project } from '../model/types'
 import { useProjectStore } from '../store/useProjectStore'
 import { NumberField, Section, SelectField, TextField } from './fields'
@@ -164,10 +164,22 @@ function LinkEnd({ device, port }: { device?: Device; port: number }) {
   )
 }
 
+/** Lista portów do wyboru: wolne porty urządzenia oraz port obecnie używany przez to połączenie. */
+function portOptions(project: Project, device: Device | undefined, current: number) {
+  if (!device) return [{ value: current, label: `port ${current}` }]
+  const used = usedPorts(project, device.id)
+  const opts: { value: number; label: string }[] = []
+  for (let p = 1; p <= device.portCount; p++)
+    if (p === current || !used.has(p)) opts.push({ value: p, label: `port ${p}` })
+  return opts
+}
+
 function LinkForm({ link, project }: { link: Link; project: Project }) {
-  const { updateLink, removeLinks } = useProjectStore.getState()
+  const { updateLink, removeLinks, setLinkPorts, connect, select } = useProjectStore.getState()
   const s = project.devices.find((d) => d.id === link.sourceId)
   const t = project.devices.find((d) => d.id === link.targetId)
+  const parallel = parallelLinks(project, link)
+  const portOf = (l: Link, deviceId: string) => (l.sourceId === deviceId ? l.sourcePort : l.targetPort)
 
   return (
     <>
@@ -177,7 +189,20 @@ function LinkForm({ link, project }: { link: Link; project: Project }) {
       </div>
       <Section title="Końce połączenia">
         <LinkEnd device={s} port={link.sourcePort} />
+        <SelectField<number>
+          label={`Port po stronie ${s?.name ?? '?'}`}
+          value={link.sourcePort}
+          options={portOptions(project, s, link.sourcePort)}
+          onChange={(p) => setLinkPorts(link.id, p, link.targetPort)}
+        />
+        <div className="h-1" />
         <LinkEnd device={t} port={link.targetPort} />
+        <SelectField<number>
+          label={`Port po stronie ${t?.name ?? '?'}`}
+          value={link.targetPort}
+          options={portOptions(project, t, link.targetPort)}
+          onChange={(p) => setLinkPorts(link.id, link.sourcePort, p)}
+        />
       </Section>
       <Section title="Parametry">
         <SelectField<Medium>
@@ -192,6 +217,39 @@ function LinkForm({ link, project }: { link: Link; project: Project }) {
           options={SPEED_OPTIONS.map((v) => ({ value: v, label: formatSpeed(v) }))}
           onChange={(speedMbps) => updateLink(link.id, { speedMbps })}
         />
+      </Section>
+      <Section title={`Połączenia między tymi urządzeniami (${parallel.length})`}>
+        {parallel.length > 1 && (
+          <ul className="-mx-1 space-y-0.5">
+            {parallel.map((l, i) => (
+              <li key={l.id}>
+                <button
+                  onClick={() => select({ kind: 'link', id: l.id })}
+                  className={`flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-[12px] ${
+                    l.id === link.id ? 'bg-teal-50 text-teal-900' : 'text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span className="w-5 shrink-0 text-center text-slate-400">{i + 1}.</span>
+                  <span className="flex-1 font-mono">
+                    p{portOf(l, link.sourceId)} ↔ p{portOf(l, link.targetId)}
+                  </span>
+                  <span className="text-slate-400">{formatSpeed(l.speedMbps)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <button
+          onClick={() => connect(link.sourceId, link.targetId, { medium: link.medium, speedMbps: link.speedMbps })}
+          className="w-full rounded-md border border-dashed border-slate-300 px-3 py-2 text-[12px] font-medium text-slate-600 transition hover:border-teal-500 hover:bg-teal-50 hover:text-teal-800"
+          title="Np. łącze zapasowe albo kolejne łącze do agregacji (LACP)"
+        >
+          + Dodaj kolejne połączenie
+        </button>
+        <p className="text-[11px] leading-relaxed text-slate-400">
+          Kilka połączeń między tymi samymi urządzeniami to np. łącza nadmiarowe albo agregacja łączy (LACP). Nowe
+          połączenie dostaje kolejne wolne porty i te same parametry.
+        </p>
       </Section>
     </>
   )

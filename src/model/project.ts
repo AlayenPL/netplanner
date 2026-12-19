@@ -106,7 +106,13 @@ export type ConnectResult = { ok: true; project: Project; link: Link } | { ok: f
  * Łączy dwa urządzenia, przydzielając każdemu pierwszy wolny port.
  * Zwraca błąd, jeśli połączenie jest niemożliwe.
  */
-export function connectDevices(project: Project, sourceId: string, targetId: string): ConnectResult {
+export function connectDevices(
+  project: Project,
+  sourceId: string,
+  targetId: string,
+  /** Opcjonalnie: parametry nowego połączenia (np. skopiowane z łącza równoległego). */
+  options: Partial<Pick<Link, 'medium' | 'speedMbps'>> = {},
+): ConnectResult {
   if (sourceId === targetId) return { ok: false, error: 'Nie można połączyć urządzenia z samym sobą.' }
   const source = project.devices.find((d) => d.id === sourceId)
   const target = project.devices.find((d) => d.id === targetId)
@@ -128,8 +134,8 @@ export function connectDevices(project: Project, sourceId: string, targetId: str
     sourcePort: sPort,
     targetId,
     targetPort: tPort,
-    medium: wireless ? 'wireless' : 'copper',
-    speedMbps: 1000,
+    medium: options.medium ?? (wireless ? 'wireless' : 'copper'),
+    speedMbps: options.speedMbps ?? 1000,
   }
   return { ok: true, project: touch({ ...project, links: [...project.links, link] }), link }
 }
@@ -144,6 +150,49 @@ export function updateLink(
     ...project,
     links: project.links.map((l) => (l.id === id ? { ...l, ...changes } : l)),
   })
+}
+
+/**
+ * Zwraca połączenia między tą samą parą urządzeń (w dowolnym kierunku),
+ * w kolejności z projektu. Wiele połączeń między dwoma urządzeniami to np.
+ * łącza nadmiarowe albo agregacja łączy (LACP).
+ */
+export function parallelLinks(project: Project, link: Link): Link[] {
+  return project.links.filter(
+    (l) =>
+      (l.sourceId === link.sourceId && l.targetId === link.targetId) ||
+      (l.sourceId === link.targetId && l.targetId === link.sourceId),
+  )
+}
+
+export type SetPortsResult = { ok: true; project: Project } | { ok: false; error: string }
+
+/**
+ * Ręczna zmiana portów połączenia. Port musi istnieć na urządzeniu
+ * i nie może być zajęty przez inne połączenie.
+ */
+export function setLinkPorts(project: Project, id: string, sourcePort: number, targetPort: number): SetPortsResult {
+  const link = project.links.find((l) => l.id === id)
+  if (!link) return { ok: false, error: 'Nie znaleziono połączenia.' }
+  const others = { ...project, links: project.links.filter((l) => l.id !== id) }
+  for (const [devId, port] of [
+    [link.sourceId, sourcePort],
+    [link.targetId, targetPort],
+  ] as const) {
+    const dev = project.devices.find((d) => d.id === devId)
+    if (!dev) return { ok: false, error: 'Nie znaleziono urządzenia.' }
+    if (!Number.isInteger(port) || port < 1 || port > dev.portCount)
+      return { ok: false, error: `${dev.name} nie ma portu ${port}.` }
+    if (usedPorts(others, devId).has(port))
+      return { ok: false, error: `Port ${port} urządzenia ${dev.name} jest zajęty.` }
+  }
+  return {
+    ok: true,
+    project: touch({
+      ...project,
+      links: project.links.map((l) => (l.id === id ? { ...l, sourcePort, targetPort } : l)),
+    }),
+  }
 }
 
 export function removeLinks(project: Project, ids: string[]): Project {

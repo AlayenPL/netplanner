@@ -11,6 +11,7 @@ Autor: Adam Oliński
 - edytor topologii: przeciąganie urządzeń z palety, łączenie, przesuwanie, usuwanie,
 - 8 typów urządzeń w podziale na warstwy modelu hierarchicznego (brzeg, rdzeń, dystrybucja, dostęp, urządzenia końcowe),
 - automatyczne nazwy hostów i przydział portów z kontrolą ich liczby,
+- wiele połączeń między tymi samymi urządzeniami (łącza nadmiarowe, LACP) i ręczny wybór portów,
 - panel właściwości urządzeń i połączeń (medium, przepustowość),
 - zapis i odczyt projektu (JSON), automatyczny zapis w przeglądarce,
 - cofanie i ponawianie zmian (Ctrl+Z / Ctrl+Y).

@@ -36,6 +36,11 @@ numeru, który nie jest zajęty. Jeśli są SW-1 i SW-3, nowe urządzenie dostan
 **Przydział portów** – `firstFreePort` zbiera numery portów zajętych przez połączenia danego urządzenia
 i zwraca najniższy wolny. Gdy wszystkie są zajęte, zwraca `null`, a `connectDevices` odrzuca połączenie z komunikatem.
 
+**Wiele połączeń między tymi samymi urządzeniami** – np. dwa łącza między przełącznikami (zapasowe albo
+agregacja LACP). Każde nowe połączenie dostaje kolejne wolne porty. Funkcja `parallelLinks` znajduje wszystkie
+połączenia między daną parą urządzeń, a `setLinkPorts` pozwala ręcznie zmienić porty – sprawdza, czy port
+istnieje i czy nie jest zajęty. Na schemacie takie połączenia rysowane są jako łuki (krzywe Béziera), żeby się nie nakładały.
+
 **Czyste funkcje** – żadna funkcja nie zmienia istniejącego projektu, tylko zwraca nową kopię.
 Dzięki temu cofanie zmian jest proste: historia to po prostu lista poprzednich wersji projektu.
 
@@ -67,7 +72,7 @@ Dodatkowo projekt zapisuje się automatycznie w pamięci przeglądarki (`localSt
 
 ## 8. Testy (`src/model/project.test.ts`)
 
-11 testów automatycznych sprawdza m.in. nazwy urządzeń, przydział portów, odmowę połączenia przy braku portów,
+14 testów automatycznych sprawdza m.in. nazwy urządzeń, przydział portów, odmowę połączenia przy braku portów,
 zapis i odczyt pliku oraz odrzucanie uszkodzonych plików. Uruchamia się je poleceniem `npm test`
 (a na GitHubie same przy każdej zmianie).
 
@@ -77,4 +82,5 @@ zapis i odczyt pliku oraz odrzucanie uszkodzonych plików. Uruchamia się je pol
 - **Dlaczego TypeScript, a nie JavaScript?** Typy pilnują poprawności modelu danych już przy kompilacji, np. nie da się pomylić numeru portu z identyfikatorem urządzenia.
 - **Skąd aplikacja wie, który port przydzielić?** Zbiera porty zajęte przez połączenia i bierze najniższy wolny.
 - **Co się stanie, jeśli wczytam zepsuty plik?** Walidacja go odrzuci i pokaże, co jest nie tak (np. „port 3 urządzenia SW-1 jest już zajęty”).
+- **Czy można połączyć dwa urządzenia kilkoma kablami?** Tak – to typowe dla łączy nadmiarowych i agregacji (LACP). Każde połączenie zajmuje osobną parę portów.
 - **Jak działa „cofnij”?** Aplikacja pamięta poprzednie wersje całego projektu; cofnięcie przywraca ostatnią z nich.

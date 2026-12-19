@@ -67,7 +67,13 @@ export const Canvas = forwardRef<CanvasHandle>(function Canvas(_, ref) {
   const edges = useMemo<LinkEdgeType[]>(() => {
     const names = new Map(project.devices.map((d) => [d.id, d.name]))
     const y = new Map(nodes.map((n) => [n.id, n.position.y]))
+    // Grupujemy połączenia według pary urządzeń (niezależnie od kierunku).
+    const pairKey = (l: { sourceId: string; targetId: string }) =>
+      l.sourceId < l.targetId ? `${l.sourceId}|${l.targetId}` : `${l.targetId}|${l.sourceId}`
+    const groups = new Map<string, string[]>()
+    for (const l of project.links) groups.set(pairKey(l), [...(groups.get(pairKey(l)) ?? []), l.id])
     return project.links.map((l) => {
+      const group = groups.get(pairKey(l)) ?? [l.id]
       const down = (y.get(l.sourceId) ?? 0) <= (y.get(l.targetId) ?? 0)
       return {
         id: l.id,
@@ -76,7 +82,13 @@ export const Canvas = forwardRef<CanvasHandle>(function Canvas(_, ref) {
         target: l.targetId,
         sourceHandle: down ? 'bottom' : 'top',
         targetHandle: down ? 'top' : 'bottom',
-        data: { link: l, sourceName: names.get(l.sourceId) ?? '?', targetName: names.get(l.targetId) ?? '?' },
+        data: {
+          link: l,
+          sourceName: names.get(l.sourceId) ?? '?',
+          targetName: names.get(l.targetId) ?? '?',
+          parallelIndex: group.indexOf(l.id),
+          parallelCount: group.length,
+        },
         selected: selection.kind === 'link' && selection.id === l.id,
       }
     })

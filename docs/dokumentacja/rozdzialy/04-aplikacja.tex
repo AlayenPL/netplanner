@@ -109,6 +109,16 @@ jednego urządzenia do drugiego. Aplikacja przydziela wówczas po obu stronach
 najniższy wolny port; jeżeli urządzenie nie ma wolnych portów, połączenie jest
 odrzucane z~komunikatem.
 
+\subsection*{Wiele połączeń między urządzeniami}
+Między tą samą parą urządzeń można utworzyć dowolną liczbę połączeń -- odpowiada
+to łączom nadmiarowym lub agregacji łączy (LACP). Kolejne połączenie dostaje
+następne wolne porty po obu stronach; można je dodać przeciągnięciem albo
+przyciskiem w~panelu połączenia (wówczas dziedziczy medium i~przepustowość).
+Na schemacie połączenia równoległe rysowane są jako łuki o~rozsuniętych końcach,
+a~ich etykiety rozmieszczane są w~różnych miejscach łuków, aby się nie nakładały.
+Numery portów każdego połączenia można też zmienić ręcznie -- lista zawiera
+tylko porty wolne, a~model dodatkowo sprawdza, czy port istnieje i~nie jest zajęty.
+
 \subsection*{Prezentacja}
 Kolor paska urządzenia odpowiada jego warstwie w~modelu hierarchicznym,
 a~licznik w~rogu pokazuje zajęte porty. Styl linii zależy od medium

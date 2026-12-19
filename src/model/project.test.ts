@@ -9,7 +9,9 @@ import {
   createEmptyProject,
   firstFreePort,
   nextDeviceName,
+  parallelLinks,
   removeDevices,
+  setLinkPorts,
   updateDevice,
 } from './project'
 import { parseProject, serializeProject } from './serialization'
@@ -142,5 +144,44 @@ describe('zapis i odczyt JSON', () => {
     }
     const r = parseProject(JSON.stringify(p))
     expect(r.ok).toBe(false)
+  })
+})
+
+describe('wiele połączeń między urządzeniami', () => {
+  const twoSwitches = () => {
+    const a = addDevice(createEmptyProject(), 'switch-l3', at)
+    const b = addDevice(a.project, 'switch-l2', at)
+    return { p: b.project, a: a.device.id, b: b.device.id }
+  }
+
+  it('pozwala połączyć te same urządzenia kilka razy, na kolejnych portach', () => {
+    const { p, a, b } = twoSwitches()
+    const r1 = connectDevices(p, a, b)
+    if (!r1.ok) throw new Error(r1.error)
+    const r2 = connectDevices(r1.project, b, a) // także w odwrotnym kierunku
+    if (!r2.ok) throw new Error(r2.error)
+    expect(r2.project.links).toHaveLength(2)
+    expect(r2.link.targetPort).toBe(2) // drugi port urządzenia a
+    expect(parallelLinks(r2.project, r1.link).map((l) => l.id)).toEqual([r1.link.id, r2.link.id])
+  })
+
+  it('pozwala ręcznie zmienić porty na wolne', () => {
+    const { p, a, b } = twoSwitches()
+    const r = connectDevices(p, a, b)
+    if (!r.ok) throw new Error(r.error)
+    const s = setLinkPorts(r.project, r.link.id, 23, 47)
+    expect(s.ok).toBe(true)
+    if (s.ok) expect(s.project.links[0]).toMatchObject({ sourcePort: 23, targetPort: 47 })
+  })
+
+  it('odmawia zmiany na port zajęty albo nieistniejący', () => {
+    const { p, a, b } = twoSwitches()
+    const r1 = connectDevices(p, a, b)
+    if (!r1.ok) throw new Error(r1.error)
+    const r2 = connectDevices(r1.project, a, b)
+    if (!r2.ok) throw new Error(r2.error)
+    expect(setLinkPorts(r2.project, r2.link.id, 1, 2).ok).toBe(false) // port 1 zajęty przez pierwsze łącze
+    expect(setLinkPorts(r2.project, r2.link.id, 25, 2).ok).toBe(false) // przełącznik L3 ma 24 porty
+    expect(setLinkPorts(r2.project, r2.link.id, 2, 2).ok).toBe(true) // bez zmian – dozwolone
   })
 })

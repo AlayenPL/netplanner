@@ -38,8 +38,9 @@ interface State {
   removeSelected: () => void
   removeDevices: (ids: string[]) => void
   removeItems: (deviceIds: string[], linkIds: string[]) => void
-  connect: (sourceId: string, targetId: string) => void
+  connect: (sourceId: string, targetId: string, options?: Partial<Pick<Link, 'medium' | 'speedMbps'>>) => void
   updateLink: (id: string, changes: Partial<Pick<Link, 'medium' | 'speedMbps'>>) => void
+  setLinkPorts: (id: string, sourcePort: number, targetPort: number) => void
   removeLinks: (ids: string[]) => void
   updateMeta: (changes: Partial<Pick<Project['meta'], 'name' | 'author' | 'description'>>) => void
   newProject: () => void
@@ -121,8 +122,8 @@ export const useProjectStore = create<State>((set, get) => {
       set({ selection: { kind: 'none' } })
     },
 
-    connect: (sourceId, targetId) => {
-      const r = ops.connectDevices(get().project, sourceId, targetId)
+    connect: (sourceId, targetId, options) => {
+      const r = ops.connectDevices(get().project, sourceId, targetId, options)
       if (!r.ok) {
         get().notify('error', r.error)
         return
@@ -132,6 +133,15 @@ export const useProjectStore = create<State>((set, get) => {
     },
 
     updateLink: (id, changes) => commit(ops.updateLink(get().project, id, changes)),
+
+    setLinkPorts: (id, sourcePort, targetPort) => {
+      const r = ops.setLinkPorts(get().project, id, sourcePort, targetPort)
+      if (!r.ok) {
+        get().notify('error', r.error)
+        return
+      }
+      commit(r.project)
+    },
 
     removeLinks: (ids) => {
       if (ids.length === 0) return
